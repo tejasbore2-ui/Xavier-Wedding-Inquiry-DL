@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inbound Wedding Inquiry - Xavier</title>
+  <script src="https://elevenlabs.io/convai-widget/index.js" async></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #fff5f8; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 40px 20px; color: #1a1a1a; overflow: hidden; position: relative; }
+    .bg-blob { position: fixed; border-radius: 50%; filter: blur(80px); opacity: 0.35; animation: floatBlob linear infinite; pointer-events: none; z-index: 0; }
+    .blob1 { width: 500px; height: 500px; background: #ffc7e0; top: -100px; left: -150px; animation-duration: 18s; }
+    .blob2 { width: 400px; height: 400px; background: #e8c7ff; bottom: -100px; right: -100px; animation-duration: 22s; animation-delay: -8s; }
+    .blob3 { width: 300px; height: 300px; background: #ffeec7; top: 40%; left: 55%; animation-duration: 26s; animation-delay: -4s; }
+    @keyframes floatBlob { 0% { transform: translate(0,0) scale(1); } 33% { transform: translate(30px,-20px) scale(1.05); } 66% { transform: translate(-20px,30px) scale(0.97); } 100% { transform: translate(0,0) scale(1); } }
+    h1, .subtitle, .start-btn, .session-box { position: relative; z-index: 1; }
+    h1 { font-size: 2rem; font-weight: 700; margin-bottom: 10px; text-align: center; }
+    .subtitle { font-size: 1rem; color: #555; margin-bottom: 40px; text-align: center; }
+    .start-btn { background: #7c3aed; color: white; border: none; padding: 16px 40px; font-size: 1.1rem; border-radius: 10px; cursor: pointer; transition: background 0.2s, transform 0.15s; margin-bottom: 30px; }
+    .start-btn:hover { background: #6d28d9; transform: translateY(-2px); }
+    .session-box { background: rgba(255,255,255,0.75); backdrop-filter: blur(12px); border: 1px solid #e0e0e0; border-radius: 12px; padding: 30px 40px; text-align: center; max-width: 480px; width: 100%; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .session-box h2 { font-size: 1.2rem; margin-bottom: 10px; }
+    .session-box p { font-size: 0.9rem; color: #666; margin-bottom: 24px; }
+    .recording-dot { display: inline-block; width: 10px; height: 10px; background: #dc2626; border-radius: 50%; margin-right: 6px; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+    #status { font-size: 0.85rem; color: #666; margin-bottom: 16px; min-height: 20px; }
+    elevenlabs-convai { display: none; }
+  </style>
+</head>
+<body>
+  <div class="bg-blob blob1"></div>
+  <div class="bg-blob blob2"></div>
+  <div class="bg-blob blob3"></div>
+  <h1>Inbound Wedding Inquiry</h1>
+  <p class="subtitle">Practice your inbound wedding inquiry sales call with Xavier.</p>
+  <button class="start-btn" id="startBtn" onclick="startCall()">🎙️ Start Mock Call</button>
+  <div class="session-box">
+    <h2>Mock Call Session</h2>
+    <p id="status">Click "Start Mock Call" to begin.</p>
+    <button class="start-btn" style="background:#dc2626; margin-bottom:0;" onclick="endCall()">End Call & Download Recording</button>
+  </div>
+  <elevenlabs-convai id="convai-widget" agent-id="agent_6701k9zqbmccfnmbqp98cgnvxcfq"></elevenlabs-convai>
+  <script>
+    let mediaRecorder, audioChunks = [], stream;
+    async function startCall() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+        mediaRecorder.start();
+        document.getElementById('status').innerHTML = '<span class="recording-dot"></span> Recording in progress...';
+        document.getElementById('startBtn').disabled = true;
+        document.getElementById('startBtn').style.opacity = '0.5';
+        const w = document.getElementById('convai-widget');
+        w.style.display = 'block';
+        w.shadowRoot?.querySelector('button')?.click();
+      } catch(err) {
+        document.getElementById('status').textContent = 'Microphone access denied. Please allow microphone and try again.';
+      }
+    }
+    function endCall() {
+      if (!mediaRecorder || mediaRecorder.state === 'inactive') { alert('No active call to end.'); return; }
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(audioChunks, { type: 'audio/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const now = new Date();
+        a.href = url;
+        a.download = `xavier-wedding-${now.toISOString().slice(0,19).replace(/:/g,'-')}.webm`;
+        a.click();
+        URL.revokeObjectURL(url);
+        stream.getTracks().forEach(t => t.stop());
+        document.getElementById('status').textContent = 'Call ended. Recording downloaded!';
+        document.getElementById('startBtn').disabled = false;
+        document.getElementById('startBtn').style.opacity = '1';
+      };
+      mediaRecorder.stop();
+      document.getElementById('convai-widget').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
